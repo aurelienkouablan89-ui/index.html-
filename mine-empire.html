@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mine Empire — Location de machines de minage</title>
+<style>
+  :root {
+    --basalt: #1b2226;
+    --basalt-2: #232d32;
+    --basalt-3: #2d3a40;
+    --quartz: #e8eef0;
+    --quartz-dim: #9fb0b7;
+    --copper: #d08240;
+    --copper-dark: #a8622a;
+    --moss: #6fae7c;
+    --ore: #5b8fba;
+    --danger: #d4695f;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--basalt);
+    color: var(--quartz);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; margin: 0; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ore); outline-offset: 2px; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 16px; }
+
+  header { background: var(--basalt-2); border-bottom: 3px solid var(--copper); }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand h1 { font-size: 1.6rem; }
+  .brand p { margin: 2px 0 0; color: var(--quartz-dim); font-size: .9rem; }
+  .speed { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--quartz-dim); }
+  select { background: var(--basalt-3); color: var(--quartz); border: 1px solid #44545c; border-radius: 6px; padding: 6px 8px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .stat { background: var(--basalt); border: 1px solid #36454c; border-radius: var(--radius); padding: 10px 12px; }
+  .stat span { display: block; font-size: .78rem; color: var(--quartz-dim); }
+  .stat strong { font-size: 1.25rem; font-family: Georgia, serif; }
+  .stat.main strong { color: var(--copper); }
+
+  nav { display: flex; gap: 4px; margin-top: 14px; overflow-x: auto; }
+  nav button {
+    background: transparent; color: var(--quartz-dim); border: 0;
+    border-bottom: 3px solid transparent; padding: 10px 14px; white-space: nowrap;
+  }
+  nav button[aria-selected="true"] { color: var(--quartz); border-bottom-color: var(--copper); font-weight: 600; }
+
+  main { padding-top: 8px; }
+  section[hidden] { display: none; }
+  h2 { font-size: 1.25rem; margin: 18px 0 10px; }
+  .hint { color: var(--quartz-dim); font-size: .9rem; margin: 0 0 12px; }
+
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .card { background: var(--basalt-2); border: 1px solid #36454c; border-radius: var(--radius); padding: 14px; }
+  .card h3 { font-size: 1.05rem; }
+  .card .row { display: flex; justify-content: space-between; gap: 8px; font-size: .9rem; margin-top: 6px; }
+  .card .row span:first-child { color: var(--quartz-dim); }
+  .bar { height: 8px; background: var(--basalt); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+  .bar i { display: block; height: 100%; background: var(--moss); width: 0; }
+
+  .btn { background: var(--copper); color: #1b1208; border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 700; width: 100%; margin-top: 12px; }
+  .btn:hover:not(:disabled) { background: #dd9154; }
+  .btn:disabled { background: var(--basalt-3); color: #70838b; cursor: not-allowed; }
+  .btn.alt { background: var(--ore); color: #0d1a24; }
+  .btn.alt:hover:not(:disabled) { background: #74a3cc; }
+  .btn.inline { width: auto; margin-top: 0; }
+
+  .empty { border: 1px dashed #44545c; border-radius: var(--radius); padding: 18px; color: var(--quartz-dim); text-align: center; }
+
+  .bonus { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .bonus .btn { width: auto; margin-top: 0; }
+
+  .field { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  input[type="number"], input[type="text"] {
+    background: var(--basalt); color: var(--quartz); border: 1px solid #44545c; border-radius: 8px;
+    padding: 9px 10px; font: inherit; flex: 1; min-width: 120px;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #36454c; font-size: .95rem; }
+  th { color: var(--quartz-dim); font-weight: 500; font-size: .82rem; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th.num { text-align: right; }
+  tr.me td { background: rgba(208,130,64,.14); font-weight: 600; }
+
+  .chat { background: var(--basalt-2); border: 1px solid #36454c; border-radius: var(--radius); padding: 10px; height: 340px; overflow-y: auto; }
+  .msg { margin-bottom: 8px; font-size: .92rem; word-wrap: break-word; }
+  .msg b { color: var(--ore); }
+  .msg.me b { color: var(--copper); }
+  .msg small { color: #70838b; margin-left: 6px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    background: var(--quartz); color: var(--basalt); padding: 10px 16px; border-radius: 8px;
+    font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+
+  footer { color: var(--quartz-dim); font-size: .8rem; padding: 24px 0 40px; border-top: 1px solid #36454c; margin-top: 30px; }
+  footer button { background: transparent; color: var(--danger); border: 1px solid var(--danger); border-radius: 6px; padding: 5px 10px; margin-top: 10px; }
+
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+  @media (max-width: 480px) { .stat strong { font-size: 1.05rem; } .stats { gap: 6px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <h1>Mine Empire</h1>
+        <p>Louez des machines, récoltez, grimpez au classement.</p>
+      </div>
+      <label class="speed">Vitesse du jeu
+        <select id="speed">
+          <option value="1">Normale (x1)</option>
+          <option value="60">Rapide (x60)</option>
+          <option value="600">Très rapide (x600)</option>
+          <option value="3600">Turbo (x3600)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="stats">
+      <div class="stat main"><span>Solde</span><strong id="coins">0</strong></div>
+      <div class="stat"><span>Coffre</span><strong id="vaultTop">0</strong></div>
+      <div class="stat"><span>Machines actives</span><strong id="activeCount">0</strong></div>
+    </div>
+
+    <nav role="tablist" aria-label="Sections">
+      <button role="tab" aria-selected="true" data-tab="machines">Machines</button>
+      <button role="tab" aria-selected="false" data-tab="vault">Coffre</button>
+      <button role="tab" aria-selected="false" data-tab="ranking">Classement</button>
+      <button role="tab" aria-selected="false" data-tab="chat">Salon</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+<main>
+
+  <section id="tab-machines">
+    <h2>Bonus quotidien</h2>
+    <div class="card bonus">
+      <div>
+        <strong id="bonusTitle">Bonus du jour</strong>
+        <div class="hint" id="bonusInfo" style="margin:4px 0 0"></div>
+      </div>
+      <button class="btn" id="bonusBtn">Récupérer</button>
+    </div>
+
+    <h2>Mes machines</h2>
+    <p class="hint">Chaque location dure 72 heures de jeu. Les gains s'accumulent en continu, à récolter quand vous voulez.</p>
+    <div id="myMachines" class="grid"></div>
+
+    <h2>Catalogue</h2>
+    <div id="catalog" class="grid"></div>
+  </section>
+
+  <section id="tab-vault" hidden>
+    <h2>Coffre</h2>
+    <p class="hint">Les pièces rangées dans le coffre rapportent 1 % par jour de jeu. Elles ne peuvent pas servir à louer des machines tant qu'elles y restent.</p>
+    <div class="card">
+      <div class="row"><span>Contenu du coffre</span><strong id="vaultBig">0</strong></div>
+      <div class="row"><span>Intérêts par jour</span><strong id="vaultInterest">0</strong></div>
+      <div class="field">
+        <input type="number" id="vaultAmount" min="1" step="1" placeholder="Montant en pièces" inputmode="numeric">
+      </div>
+      <div class="field">
+        <button class="btn alt inline" id="vaultIn" style="flex:1">Déposer</button>
+        <button class="btn inline" id="vaultOut" style="flex:1">Retirer</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-ranking" hidden>
+    <h2>Classement mondial</h2>
+    <p class="hint">Fortune = solde + coffre. Les autres joueurs sont simulés.</p>
+    <div class="card">
+      <table>
+        <thead><tr><th>#</th><th>Joueur</th><th class="num">Fortune</th></tr></thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+      <button class="btn alt inline" id="renameBtn" style="margin-top:14px">Changer mon pseudo</button>
+    </div>
+  </section>
+
+  <section id="tab-chat" hidden>
+    <h2>Salon de discussion</h2>
+    <p class="hint">Les messages des autres joueurs sont simulés.</p>
+    <div class="chat" id="chatBox" aria-live="polite"></div>
+    <div class="field">
+      <input type="text" id="chatInput" maxlength="140" placeholder="Votre message">
+      <button class="btn inline" id="chatSend">Envoyer</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Jeu de simulation : toutes les pièces sont virtuelles et n'ont aucune valeur réelle. Aucun dépôt ni retrait d'argent n'existe ici. Votre progression est enregistrée dans ce navigateur.
+  <br><button id="resetBtn">Réinitialiser la partie</button>
+</footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var DAY = 86400000;
+  var CYCLE = 3 * DAY;
+  var KEY = "mine-empire-v1";
+  var MAX_MACHINES = 20;
+
+  var TIERS = [
+    { id: 0, name: "Pioche automatique", price: 100,   perDay: 12 },
+    { id: 1, name: "Foreuse de surface",  price: 500,   perDay: 62 },
+    { id: 2, name: "Excavatrice",         price: 2000,  perDay: 260 },
+    { id: 3, name: "Tunnelier",           price: 8000,  perDay: 1100 },
+    { id: 4, name: "Complexe minier",     price: 30000, perDay: 4300 }
+  ];
+
+  var BOTS = [
+    { n: "Kouassi_74",   base: 1800,  rate: 0.05 },
+    { n: "Aïcha.B",      base: 2600,  rate: 0.06 },
+    { n: "Yao Mining",   base: 3400,  rate: 0.05 },
+    { n: "Fatou225",     base: 5200,  rate: 0.07 },
+    { n: "Bamba_Gold",   base: 7800,  rate: 0.06 },
+    { n: "Ibrahim_K",    base: 12000, rate: 0.05 },
+    { n: "Marie-Joëlle", base: 18500, rate: 0.06 },
+    { n: "Seydou.R",     base: 26000, rate: 0.07 }
+  ];
+
+  var BOT_LINES = [
+    "Bonjour tout le monde !",
+    "Je viens de louer un tunnelier, on verra bien.",
+    "Le bonus quotidien est tombé, n'oubliez pas de le prendre.",
+    "Qui est déjà au-dessus de 10 000 pièces ?",
+    "Le coffre, c'est tranquille pour les petits intérêts.",
+    "Je garde mes pioches, c'est le plus rentable pour démarrer.",
+    "Bien joué pour le classement !",
+    "Je passe en mode turbo pour tester.",
+    "Une excavatrice pour commencer, ça vaut le coup ?",
+    "Petite série de 5 jours pour le bonus, ça monte.",
+    "Je récolte avant d'aller dormir.",
+    "Courage à ceux qui démarrent !"
+  ];
+
+  function defaultState() {
+    return {
+      coins: 1000, vault: 0, clock: 0, lastReal: Date.now(),
+      machines: [], nextId: 1, lastBonus: -DAY, streak: 0,
+      name: "Vous", chat: [], speed: 1
+    };
+  }
+
+  var S;
+  try {
+    var raw = localStorage.getItem(KEY);
+    S = raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
+  } catch (e) { S = defaultState(); }
+
+  // Progression hors ligne, à vitesse normale
+  (function offline() {
+    var dt = Math.max(0, Date.now() - S.lastReal);
+    advance(dt, 1);
+    S.lastReal = Date.now();
+  })();
+
+  function save() {
+    try { S.lastReal = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  }
+
+  function advance(realDt, speedOverride) {
+    var g = realDt * (speedOverride || S.speed || 1);
+    S.clock += g;
+    if (S.vault > 0) S.vault *= 1 + 0.01 * (g / DAY);
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function fmt(n) { return Math.floor(n).toLocaleString("fr-FR"); }
+  function fmt2(n) { return n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function fmtTime(ms) {
+    if (ms <= 0) return "terminé";
+    var m = Math.floor(ms / 60000);
+    var d = Math.floor(m / 1440); m -= d * 1440;
+    var h = Math.floor(m / 60); m -= h * 60;
+    return (d ? d + " j " : "") + String(h).padStart(2, "0") + " h " + String(m).padStart(2, "0") + " min";
+  }
+
+  function toast(text) {
+    var t = $("toast");
+    t.textContent = text;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+
+  function accrued(m) {
+    var upTo = Math.min(S.clock, m.end);
+    return Math.max(0, (upTo - m.lastCollect) / DAY * TIERS[m.tier].perDay);
+  }
+
+  function totalWealth() { return S.coins + S.vault; }
+
+  /* ---------- Machines ---------- */
+
+  function renderCatalog() {
+    var html = "";
+    TIERS.forEach(function (t) {
+      html += '<div class="card">' +
+        '<h3>' + t.name + '</h3>' +
+        '<div class="row"><span>Prix de location</span><strong>' + fmt(t.price) + '</strong></div>' +
+        '<div class="row"><span>Gain par jour</span><strong>' + fmt(t.perDay) + '</strong></div>' +
+        '<div class="row"><span>Total sur 72 h</span><strong>' + fmt(t.perDay * 3) + '</strong></div>' +
+        '<button class="btn" data-rent="' + t.id + '" data-price="' + t.price + '">Louer</button>' +
+        '</div>';
+    });
+    $("catalog").innerHTML = html;
+  }
+
+  function renderMachines() {
+    var box = $("myMachines");
+    if (!S.machines.length) {
+      box.innerHTML = '<div class="empty" style="grid-column:1/-1">Aucune machine pour le moment. Louez-en une dans le catalogue ci-dessous.</div>';
+      return;
+    }
+    var html = "";
+    S.machines.forEach(function (m) {
+      var t = TIERS[m.tier];
+      html += '<div class="card" data-mid="' + m.id + '">' +
+        '<h3>' + t.name + '</h3>' +
+        '<div class="row"><span>Gains à récolter</span><strong data-acc>0</strong></div>' +
+        '<div class="row"><span>Temps restant</span><span data-left></span></div>' +
+        '<div class="bar"><i data-bar></i></div>' +
+        '<button class="btn" data-collect="' + m.id + '">Récolter</button>' +
+        '</div>';
+    });
+    box.innerHTML = html;
+  }
+
+  function updateMachines() {
+    S.machines.forEach(function (m) {
+      var card = document.querySelector('[data-mid="' + m.id + '"]');
+      if (!card) return;
+      var acc = accrued(m);
+      card.querySelector("[data-acc]").textContent = fmt2(acc);
+      var left = m.end - S.clock;
+      card.querySelector("[data-left]").textContent = fmtTime(left);
+      var pct = Math.min(100, Math.max(0, (S.clock - m.start) / CYCLE * 100));
+      card.querySelector("[data-bar]").style.width = pct + "%";
+      var btn = card.querySelector("[data-collect]");
+      btn.textContent = left <= 0 ? "Récolter et libérer" : "Récolter";
+      btn.disabled = acc < 0.01;
+    });
+    document.querySelectorAll("[data-rent]").forEach(function (b) {
+      b.disabled = S.coins < Number(b.dataset.price) || S.machines.length >= MAX_MACHINES;
+    });
+  }
+
+  function rent(tierId) {
+    var t = TIERS[tierId];
+    if (S.machines.length >= MAX_MACHINES) { toast("Maximum " + MAX_MACHINES + " machines."); return; }
+    if (S.coins < t.price) { toast("Solde insuffisant."); return; }
+    S.coins -= t.price;
+    S.machines.push({ id: S.nextId++, tier: tierId, start: S.clock, end: S.clock + CYCLE, lastCollect: S.clock });
+    renderMachines();
+    toast(t.name + " louée pour 72 h.");
+    refresh(); save();
+  }
+
+  function collect(id) {
+    var idx = S.machines.findIndex(function (m) { return m.id === id; });
+    if (idx < 0) return;
+    var m = S.machines[idx];
+    var acc = accrued(m);
+    S.coins += acc;
+    m.lastCollect = Math.min(S.clock, m.end);
+    var finished = S.clock >= m.end;
+    if (finished) S.machines.splice(idx, 1);
+    renderMachines();
+    toast("+" + fmt2(acc) + " pièces récoltées" + (finished ? ", machine libérée." : "."));
+    refresh(); save();
+  }
+
+  /* ---------- Bonus quotidien ---------- */
+
+  function bonusAmount() { return 20 + 10 * Math.min(S.streak, 6); }
+
+  function updateBonus() {
+    var since = S.clock - S.lastBonus;
+    var ready = since >= DAY;
+    var nextStreak = since <= 2 * DAY ? S.streak + 1 : 1;
+    var amount = 20 + 10 * Math.min(ready ? nextStreak - 1 : S.streak, 6);
+    $("bonusBtn").disabled = !ready;
+    $("bonusBtn").textContent = ready ? "Récupérer " + amount : "Déjà pris";
+    $("bonusInfo").textContent = ready
+      ? "Série actuelle : " + S.streak + " jour(s). Revenez chaque jour pour augmenter le bonus."
+      : "Prochain bonus dans " + fmtTime(DAY - since) + ". Série : " + S.streak + " jour(s).";
+  }
+
+  function claimBonus() {
+    var since = S.clock - S.lastBonus;
+    if (since < DAY) return;
+    S.streak = since <= 2 * DAY ? S.streak + 1 : 1;
+    var amount = 20 + 10 * Math.min(S.streak - 1, 6);
+    S.coins += amount;
+    S.lastBonus = S.clock;
+    toast("+" + amount + " pièces de bonus (série de " + S.streak + ").");
+    refresh(); save();
+  }
+
+  /* ---------- Coffre ---------- */
+
+  function vaultMove(dir) {
+    var v = Math.floor(Number($("vaultAmount").value));
+    if (!v || v < 1) { toast("Entrez un montant valide."); return; }
+    if (dir === "in") {
+      if (v > S.coins) { toast("Solde insuffisant."); return; }
+      S.coins -= v; S.vault += v;
+    } else {
+      if (v > S.vault) { toast("Le coffre ne contient pas autant."); return; }
+      S.vault -= v; S.coins += v;
+    }
+    $("vaultAmount").value = "";
+    refresh(); save();
+  }
+
+  /* ---------- Classement ---------- */
+
+  function renderRanking() {
+    var rows = BOTS.map(function (b) {
+      return { n: b.n, w: b.base + b.base * b.rate * (S.clock / DAY), me: false };
+    });
+    rows.push({ n: S.name, w: totalWealth(), me: true });
+    rows.sort(function (a, b) { return b.w - a.w; });
+    var body = $("rankBody");
+    body.innerHTML = "";
+    rows.forEach(function (r, i) {
+      var tr = document.createElement("tr");
+      if (r.me) tr.className = "me";
+      var c1 = document.createElement("td"); c1.textContent = i + 1;
+      var c2 = document.createElement("td"); c2.textContent = r.n;
+      var c3 = document.createElement("td"); c3.className = "num"; c3.textContent = fmt(r.w);
+      tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3);
+      body.appendChild(tr);
+    });
+  }
+
+  /* ---------- Salon ---------- */
+
+  function timeStr(ts) {
+    var d = new Date(ts);
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+
+  function renderChat() {
+    var box = $("chatBox");
+    box.innerHTML = "";
+    S.chat.forEach(function (m) {
+      var div = document.createElement("div");
+      div.className = "msg" + (m.me ? " me" : "");
+      var b = document.createElement("b"); b.textContent = m.n;
+      var s = document.createElement("small"); s.textContent = timeStr(m.t);
+      var p = document.createElement("span"); p.textContent = " " + m.text;
+      div.appendChild(b); div.appendChild(s); div.appendChild(p);
+      box.appendChild(div);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function pushChat(n, text, me) {
+    S.chat.push({ n: n, text: text, me: !!me, t: Date.now() });
+    if (S.chat.length > 40) S.chat.shift();
+    renderChat(); save();
+  }
+
+  function botTalk() {
+    var b = BOTS[Math.floor(Math.random() * BOTS.length)];
+    var line = BOT_LINES[Math.floor(Math.random() * BOT_LINES.length)];
+    pushChat(b.n, line, false);
+    setTimeout(botTalk, 20000 + Math.random() * 25000);
+  }
+
+  function sendChat() {
+    var inp = $("chatInput");
+    var text = inp.value.trim();
+    if (!text) return;
+    pushChat(S.name, text, true);
+    inp.value = "";
+  }
+
+  /* ---------- Rafraîchissement ---------- */
+
+  function refresh() {
+    $("coins").textContent = fmt(S.coins);
+    $("vaultTop").textContent = fmt(S.vault);
+    $("vaultBig").textContent = fmt2(S.vault);
+    $("vaultInterest").textContent = fmt2(S.vault * 0.01);
+    $("activeCount").textContent = S.machines.filter(function (m) { return S.clock < m.end; }).length;
+    updateMachines();
+    updateBonus();
+  }
+
+  var currentTab = "machines";
+  function showTab(name) {
+    currentTab = name;
+    ["machines", "vault", "ranking", "chat"].forEach(function (t) {
+      $("tab-" + t).hidden = t !== name;
+    });
+    document.querySelectorAll("nav button").forEach(function (b) {
+      b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false");
+    });
+    if (name === "ranking") renderRanking();
+    if (name === "chat") renderChat();
+  }
+
+  /* ---------- Événements ---------- */
+
+  document.querySelector("nav").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-tab]");
+    if (b) showTab(b.dataset.tab);
+  });
+
+  $("catalog").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rent]");
+    if (b && !b.disabled) rent(Number(b.dataset.rent));
+  });
+
+  $("myMachines").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-collect]");
+    if (b && !b.disabled) collect(Number(b.dataset.collect));
+  });
+
+  $("bonusBtn").addEventListener("click", claimBonus);
+  $("vaultIn").addEventListener("click", function () { vaultMove("in"); });
+  $("vaultOut").addEventListener("click", function () { vaultMove("out"); });
+  $("chatSend").addEventListener("click", sendChat);
+  $("chatInput").addEventListener("keydown", function (e) { if (e.key === "Enter") sendChat(); });
+
+  $("renameBtn").addEventListener("click", function () {
+    var n = prompt("Nouveau pseudo (20 caractères max) :", S.name);
+    if (n && n.trim()) {
+      S.name = n.trim().slice(0, 20);
+      renderRanking(); save();
+    }
+  });
+
+  $("speed").value = String(S.speed || 1);
+  $("speed").addEventListener("change", function () {
+    S.speed = Number(this.value);
+    save();
+  });
+
+  $("resetBtn").addEventListener("click", function () {
+    if (confirm("Effacer toute la progression et recommencer ?")) {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      location.reload();
+    }
+  });
+
+  /* ---------- Démarrage ---------- */
+
+  renderCatalog();
+  renderMachines();
+  if (!S.chat.length) {
+    S.chat.push({ n: "Aïcha.B", text: "Bienvenue sur Mine Empire !", me: false, t: Date.now() });
+  }
+  refresh();
+  setTimeout(botTalk, 12000);
+
+  var last = Date.now();
+  setInterval(function () {
+    var now = Date.now();
+    advance(now - last);
+    last = now;
+    refresh();
+    if (currentTab === "ranking") renderRanking();
+  }, 500);
+
+  setInterval(save, 5000);
+  window.addEventListener("beforeunload", save);
+})();
+</script>
+</body>
+</html>
