@@ -206,8 +206,8 @@
 </main>
 
 <footer>
-  Jeu de simulation : toutes les pièces sont virtuelles et n'ont aucune valeur réelle. Aucun dépôt ni retrait d'argent n'existe ici. Votre progression est enregistrée dans ce navigateur.
-  <br><button id="resetBtn">Réinitialiser la partie</button>
+  Jeu de simulation : toutes les pièces sont réel . Votre progression est enregistrée dans ce navigateur.
+  <br><button id="resetBtn"
 </footer>
 </div>
 
@@ -223,11 +223,11 @@
   var MAX_MACHINES = 20;
 
   var TIERS = [
-    { id: 0, name: "Pioche automatique", price: 100,   perDay: 12 },
-    { id: 1, name: "Foreuse de surface",  price: 500,   perDay: 62 },
+    { id: 0, name: "Pioche automatique ⛏️", price: 100,   perDay: 12 },
+    { id: 1, name: "Foreuse de surface🦯",  price: 500,   perDay: 62 },
     { id: 2, name: "Excavatrice",         price: 2000,  perDay: 260 },
-    { id: 3, name: "Tunnelier",           price: 8000,  perDay: 1100 },
-    { id: 4, name: "Complexe minier",     price: 30000, perDay: 4300 }
+    { id: 3, name: "Tunnelier⚙️",           price: 8000,  perDay: 1100 },
+    { id: 4, name: "Complexe minier🗜️",     price: 30000, perDay: 4300 }
   ];
 
   var BOTS = [
@@ -589,7 +589,7 @@
     if (currentTab === "ranking") renderRanking();
   }, 500);
 
-  setInterval(save, 5000);
+  setInterval(save, 2500);
   window.addEventListener("beforeunload", save);
 })();
 </script>
